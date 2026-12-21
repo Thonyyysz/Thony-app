@@ -470,6 +470,8 @@
         paused: Boolean(acc.paused ?? acc.pausada ?? false),
         avatar: typeof acc.avatar === 'string' ? acc.avatar : '',
         lastDelta: acc.lastDelta ?? null,
+        lastStreakSign: acc.lastStreakSign ?? 0,
+        lastStreakValue: Number(acc.lastStreakValue) || 0,
         history: Array.isArray(acc.history) ? acc.history.slice(0, 12) : []
       };
     }
@@ -489,6 +491,11 @@
       const hh = String(date.getHours()).padStart(2, '0');
       const min = String(date.getMinutes()).padStart(2, '0');
       return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+    }
+
+    function formatDelta(val) {
+      const rounded = Number(Number(val).toFixed(2));
+      return `${rounded > 0 ? '+' : ''}${rounded}h`;
     }
 
     function toggleFullscreen() {
@@ -512,6 +519,7 @@
         return;
       }
 
+      const sign = hours > 0 ? 1 : (hours < 0 ? -1 : 0);
       accounts.unshift({
         id: `acc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name,
@@ -520,7 +528,9 @@
         paused: false,
         avatar: '',
         lastDelta: hours !== 0 ? hours : null,
-        history: hours !== 0 ? [`${formatDateTime()} | ${hours > 0 ? '+' : ''}${hours}h`] : []
+        lastStreakSign: sign,
+        lastStreakValue: hours,
+        history: hours !== 0 ? [`${formatDateTime()} | ${formatDelta(hours)}`] : []
       });
 
       nameInput.value = '';
@@ -556,10 +566,21 @@
         return;
       }
 
+      const sign = num > 0 ? 1 : -1;
       acc.hours = Number((acc.hours + num).toFixed(2));
-      acc.lastDelta = num;
-      acc.history.unshift(`${formatDateTime()} | ${num > 0 ? '+' : ''}${num}h`);
-      acc.history = acc.history.slice(0, 12);
+      const stamp = formatDateTime();
+
+      if (acc.lastStreakSign === sign && acc.history.length > 0) {
+        acc.lastStreakValue = Number((acc.lastStreakValue + num).toFixed(2));
+        acc.lastDelta = acc.lastStreakValue;
+        acc.history[0] = `${stamp} | ${formatDelta(acc.lastStreakValue)}`;
+      } else {
+        acc.lastStreakSign = sign;
+        acc.lastStreakValue = num;
+        acc.lastDelta = num;
+        acc.history.unshift(`${stamp} | ${formatDelta(num)}`);
+        acc.history = acc.history.slice(0, 12);
+      }
 
       saveAccounts();
       renderAccounts();
@@ -725,7 +746,7 @@
       container.innerHTML = accounts.map(acc => {
         const lastTxt = acc.lastDelta === null
           ? 'Sin cambios recientes'
-          : `Último: ${acc.lastDelta > 0 ? '+' : ''}${acc.lastDelta}h`;
+          : `Último: ${formatDelta(acc.lastDelta)}`;
 
         return `
           <article class="account-card ${acc.paused ? 'paused' : ''}">
