@@ -368,7 +368,30 @@
     }
 
     .history-item {
-      margin: 2px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .history-del {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      padding: 3px 6px;
+      background: #5c1e1b;
+      border: 2px solid #d9463e;
+      color: #ffb8b3;
+    }
+
+    .history-clear {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      padding: 4px 7px;
+      margin-bottom: 6px;
+      background: #3a2612;
+      border: 2px solid var(--border-dim);
+      color: var(--muted);
     }
 
     .empty-msg {
@@ -598,6 +621,38 @@
       input.value = '';
     }
 
+    function deleteHistoryItem(accountId, index) {
+      const acc = accounts.find(a => a.id === accountId);
+      if (!acc || !Array.isArray(acc.history)) return;
+
+      acc.history.splice(index, 1);
+
+      if (index === 0) {
+        acc.lastStreakSign = 0;
+        acc.lastStreakValue = 0;
+        const nextMatch = acc.history[0]?.match(/([+-]\d+(?:\.\d+)?)h$/);
+        acc.lastDelta = nextMatch ? Number(nextMatch[1]) : null;
+      }
+
+      saveAccounts();
+      renderAccounts();
+      setStatus(`Registro eliminado en "${acc.name}".`);
+    }
+
+    function clearHistory(accountId) {
+      const acc = accounts.find(a => a.id === accountId);
+      if (!acc || !acc.history.length) return;
+      if (!confirm(`¿Limpiar todo el historial de "${acc.name}"?`)) return;
+
+      acc.history = [];
+      acc.lastStreakSign = 0;
+      acc.lastStreakValue = 0;
+      acc.lastDelta = null;
+      saveAccounts();
+      renderAccounts();
+      setStatus(`Historial de "${acc.name}" limpiado.`);
+    }
+
     function togglePause(id) {
       const acc = accounts.find(a => a.id === id);
       if (!acc) return;
@@ -786,7 +841,13 @@
 
             ${acc.history.length ? `
               <div class="history-box">
-                ${acc.history.map(h => `<div class="history-item">• ${escapeHtml(h)}</div>`).join('')}
+                <button class="history-clear" onclick="clearHistory('${acc.id}')">Limpiar historial</button>
+                ${acc.history.map((h, idx) => `
+                  <div class="history-item">
+                    <span>• ${escapeHtml(h)}</span>
+                    <button class="history-del" title="Eliminar este registro" onclick="deleteHistoryItem('${acc.id}', ${idx})">✕</button>
+                  </div>
+                `).join('')}
               </div>
             ` : ''}
           </article>
