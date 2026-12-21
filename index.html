@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>THONY PTRAIN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-snow: #e8eef2;
+      --path-dirt: #9d8b6b;
+      --stone-dark: #2f2a24;
+      --stone-mid: #473f35;
+      --stone-border: #171411;
+      --panel-bg: #1e2129;
+      --panel-inner: #14161c;
+      --gold-top: #ffeb3b;
+      --gold-mid: #ff9800;
+      --gold-bot: #d84315;
+      --hp-green: #38e54d;
+      --mp-blue: #2196f3;
+      --danger-red: #f44336;
+      --text-light: #ffffff;
+      --text-muted: #b0b8c4;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-ui: 'Silkscreen', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background-color: var(--bg-snow);
+      background-image:
+        linear-gradient(90deg, transparent 44%, var(--path-dirt) 44%, var(--path-dirt) 56%, transparent 56%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.25) 0px,
+          rgba(255, 255, 255, 0.25) 6px,
+          transparent 6px,
+          transparent 24px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(200, 210, 220, 0.25) 0px,
+          rgba(200, 210, 220, 0.25) 6px,
+          transparent 6px,
+          transparent 24px
+        );
+      color: var(--text-light);
+      min-height: 100vh;
+      padding: 16px 12px 50px;
+      image-rendering: pixelated;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* Header estilo Rucoy Online en llamas */
+    header {
+      text-align: center;
+      background: linear-gradient(180deg, var(--stone-mid) 0%, var(--stone-dark) 100%);
+      border: 4px solid var(--stone-border);
+      box-shadow:
+        inset 0 0 0 3px #6b5e4d,
+        0 8px 0 rgba(0, 0, 0, 0.35);
+      padding: 20px 14px 18px;
+      margin-bottom: 18px;
+      position: relative;
+    }
+
+    .torch {
+      position: absolute;
+      top: 14px;
+      font-size: 1.5rem;
+      filter: drop-shadow(0 0 8px #ff9800);
+      animation: flicker 1.2s infinite alternate;
+    }
+
+    .torch.left { left: 12px; }
+    .torch.right { right: 12px; }
+
+    @keyframes flicker {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(1.12); opacity: 1; }
+    }
+
+    header h1 {
+      font-family: var(--font-pixel);
+      font-size: clamp(1.2rem, 5vw, 2rem);
+      line-height: 1.3;
+      background: linear-gradient(180deg, var(--gold-top) 0%, var(--gold-mid) 55%, var(--gold-bot) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(3px 3px 0px #000) drop-shadow(-1px -1px 0px #000);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle-badge {
+      display: inline-block;
+      background: #0f0f0f;
+      color: var(--gold-top);
+      font-family: var(--font-pixel);
+      font-size: 0.65rem;
+      padding: 6px 12px;
+      border: 2px solid #000;
+      letter-spacing: 2px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .top-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* Panel de Resumen */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--panel-bg);
+      border: 4px solid #000;
+      box-shadow: inset 0 0 0 2px #4a505e, 0 4px 0 rgba(0, 0, 0, 0.35);
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-family: var(--font-pixel);
+      font-size: clamp(0.95rem, 3vw, 1.3rem);
+      color: #fff;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .stat-box.active-box .stat-value { color: var(--hp-green); }
+    .stat-box.hours-box .stat-value { color: #4fc3f7; }
+
+    /* Paneles (Respaldo/Reportes y Agregar Cuenta) */
+    .add-panel,
+    .backup-panel {
+      background: var(--stone-dark);
+      border: 4px solid #000;
+      box-shadow: inset 0 0 0 2px #6b5e4d, 0 6px 0 rgba(0, 0, 0, 0.35);
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+
+    .add-panel h2,
+    .backup-panel h2 {
+      font-family: var(--font-pixel);
+      font-size: 0.72rem;
+      color: var(--gold-top);
+      text-shadow: 2px 2px 0 #000;
+      margin-bottom: 12px;
+    }
+
+    .backup-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      background: var(--panel-inner);
+      color: #fff;
+      border: 3px solid #000;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08);
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    input[type="text"] { flex: 2; min-width: 170px; }
+    input[type="number"] { flex: 1; min-width: 100px; }
+
+    input:focus {
+      border-color: var(--gold-mid);
+    }
+
+    /* Botones pixel-art */
+    button {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      cursor: pointer;
+      border: 3px solid #000;
+      text-transform: uppercase;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #000;
+      transition: transform 0.08s;
+      color: #fff;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    button:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.15), 0 1px 0 #000;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #ffb300 0%, #ef6c00 100%);
+      padding: 9px 16px;
+      font-size: 0.85rem;
+    }
+
+    .btn-small {
+      background: #3a404d;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+    }
+
+    .btn-export { background: #1565c0; padding: 8px 12px; font-size: 0.74rem; }
+    .btn-import { background: #2e7d32; padding: 8px 12px; font-size: 0.74rem; }
+    .btn-report { background: #6a1b9a; padding: 8px 12px; font-size: 0.74rem; }
+    .btn-txt { background: #00838f; padding: 8px 12px; font-size: 0.74rem; }
+
+    .btn-add { background: #2e7d32; padding: 7px 11px; font-size: 0.78rem; }
+    .btn-sub { background: #c62828; padding: 7px 11px; font-size: 0.78rem; }
+    .btn-toggle { background: #0277bd; padding: 7px 11px; font-size: 0.75rem; }
+    .btn-hist { background: #6a1b9a; padding: 7px 11px; font-size: 0.75rem; }
+    .btn-del { background: #373b44; padding: 7px 10px; font-size: 0.75rem; }
+
+    /* Lista de Cuentas */
+    .accounts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .account-card {
+      background: var(--panel-bg);
+      border: 4px solid #000;
+      box-shadow: inset 0 0 0 2px #4a505e, 0 5px 0 rgba(0, 0, 0, 0.35);
+      padding: 14px;
+      border-left: 6px solid var(--hp-green);
+    }
+
+    .account-card.inactive {
+      border-left-color: #666;
+      opacity: 0.88;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .account-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .account-name {
+      font-family: var(--font-pixel);
+      font-size: 0.85rem;
+      color: var(--gold-top);
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .status-badge {
+      font-size: 0.65rem;
+      padding: 3px 6px;
+      border: 2px solid #000;
+      font-weight: 700;
+    }
+
+    .status-active { background: var(--hp-green); color: #000; text-shadow: none; }
+    .status-inactive { background: #555; color: #eee; }
+
+    .account-hours {
+      font-family: var(--font-pixel);
+      font-size: 0.95rem;
+      color: #4fc3f7;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .last-action {
+      font-size: 0.72rem;
+      color: #cfd8dc;
+      margin-bottom: 10px;
+      background: var(--panel-inner);
+      padding: 5px 8px;
+      border: 2px solid #000;
+    }
+
+    .card-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .card-controls input[type="number"] {
+      width: 78px;
+      flex: none;
+      padding: 6px 8px;
+      font-size: 0.85rem;
+    }
+
+    /* Historial desplegable por cuenta */
+    .history-panel {
+      display: none;
+      margin-top: 12px;
+      background: var(--panel-inner);
+      border: 3px solid #000;
+      padding: 10px;
+    }
+
+    .history-panel.open {
+      display: block;
+    }
+
+    .history-title {
+      font-family: var(--font-pixel);
+      font-size: 0.62rem;
+      color: var(--gold-mid);
+      margin-bottom: 8px;
+    }
+
+    .history-list {
+      list-style: none;
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      padding: 5px 7px;
+      background: #1b1e26;
+      border: 2px solid #000;
+      gap: 8px;
+    }
+
+    .hist-pos { color: var(--hp-green); font-weight: 700; }
+    .hist-neg { color: var(--danger-red); font-weight: 700; }
+    .hist-init { color: #4fc3f7; font-weight: 700; }
+    .hist-date { color: var(--text-muted); font-size: 0.64rem; }
+
+    .empty-state {
+      text-align: center;
+      background: var(--panel-bg);
+      border: 4px dashed #000;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f0f0f;
+      color: var(--hp-green);
+      border: 3px solid var(--gold-mid);
+      padding: 10px 16px;
+      font-size: 0.75rem;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 4px 0 #000;
+    }
+
+    @media (max-width: 560px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .torch { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-actions">
+      <button class="btn-small" onclick="toggleFullscreen()">⛶ Pantalla Completa</button>
+    </div>
+
+    <header>
+      <span class="torch left">🔥</span>
+      <span class="torch right">🔥</span>
+      <h1>THONY PTRAIN</h1>
+      <div class="subtitle-badge">CONTROL DE CUENTAS</div>
+    </header>
+
+    <!-- Panel de resumen -->
+    <section class="stats-grid">
+      <div class="stat-box active-box">
+        <div class="stat-label">Cuentas Activas</div>
+        <div class="stat-value" id="statActive">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Cuentas Totales</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-box hours-box">
+        <div class="stat-label">Horas Totales</div>
+        <div class="stat-value" id="statHours">0.0 h</div>
+      </div>
+    </section>
+
+    <!-- Panel de Respaldo y Reportes -->
+    <section class="backup-panel">
+      <h2>💾 Respaldo y Reportes</h2>
+      <div class="backup-row">
+        <button class="btn-export" onclick="exportJSON()">⬇ Exportar JSON</button>
+        <button class="btn-import" onclick="document.getElementById('importFile').click()">⬆ Importar JSON</button>
+        <button class="btn-report" onclick="copyTextReport()">📋 Copiar Reporte</button>
+        <button class="btn-txt" onclick="downloadTextReport()">📄 Reporte .TXT</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+      </div>
+    </section>
+
+    <!-- Nueva cuenta -->
+    <section class="add-panel">
+      <h2>+ Nueva Cuenta</h2>
+      <div class="form-row">
+        <input type="text" id="accountName" placeholder="Nombre de la cuenta o cliente" />
+        <input type="number" id="initialHours" placeholder="Horas iniciales" step="0.5" min="0" />
+        <button class="btn-gold" onclick="addAccount()">Agregar</button>
+      </div>
+    </section>
+
+    <!-- Lista de cuentas -->
+    <main class="accounts-list" id="accountsList"></main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'thony_ptrain_accounts_v1';
+    let accounts = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const openHistories = new Set();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.style.display = 'none';
+      }, 2500);
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+      render();
+    }
+
+    function formatNow() {
+      const now = new Date();
+      return now.toLocaleString('es-VE', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function addAccount() {
+      const nameInput = document.getElementById('accountName');
+      const hoursInput = document.getElementById('initialHours');
+      const name = nameInput.value.trim();
+      const hours = Math.max(0, parseFloat(hoursInput.value) || 0);
+
+      if (!name) {
+        alert('Escribe el nombre de la cuenta.');
+        return;
+      }
+
+      const history = [];
+      if (hours > 0) {
+        history.unshift({
+          type: 'init',
+          amount: hours,
+          label: `Inicio: ${hours.toFixed(1)} h`,
+          date: formatNow()
+        });
+      }
+
+      accounts.push({
+        id: Date.now(),
+        name: name,
+        hours: hours,
+        active: true,
+        history: history
+      });
+
+      nameInput.value = '';
+      hoursInput.value = '';
+      saveData();
+      showToast('Cuenta agregada');
+    }
+
+    function adjustHours(id, delta) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+
+      if (!Array.isArray(acc.history)) acc.history = [];
+
+      const newHours = Math.max(0, +(acc.hours + delta).toFixed(2));
+      acc.hours = newHours;
+
+      acc.history.unshift({
+        type: delta >= 0 ? 'add' : 'sub',
+        amount: delta,
+        label: delta >= 0 ? `+${delta.toFixed(1)} h` : `${delta.toFixed(1)} h`,
+        date: formatNow()
+      });
+
+      saveData();
+    }
+
+    function updateHoursFromInput(id, sign) {
+      const input = document.getElementById(`input-${id}`);
+      const val = parseFloat(input.value);
+      if (isNaN(val) || val <= 0) {
+        alert('Ingresa una cantidad válida de horas.');
+        return;
+      }
+      adjustHours(id, val * sign);
+      input.value = '';
+    }
+
+    function toggleStatus(id) {
+      const acc = accounts.find(a => a.id === id);
+      if (acc) {
+        acc.active = !acc.active;
+        saveData();
+      }
+    }
+
+    function toggleHistory(id) {
+      if (openHistories.has(id)) {
+        openHistories.delete(id);
+      } else {
+        openHistories.add(id);
+      }
+      render();
+    }
+
+    function deleteAccount(id) {
+      if (confirm('¿Seguro que deseas eliminar esta cuenta?')) {
+        accounts = accounts.filter(a => a.id !== id);
+        openHistories.delete(id);
+        saveData();
+      }
+    }
+
+    /* ---------- RESPALDO Y REPORTES ---------- */
+    function exportJSON() {
+      const payload = {
+        app: 'THONY PTRAIN',
+        exportedAt: new Date().toISOString(),
+        accounts: accounts
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `thony-ptrain-respaldo-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedAccounts = Array.isArray(parsed) ? parsed : parsed.accounts;
+
+          if (!Array.isArray(importedAccounts)) {
+            alert('El archivo no tiene un formato válido de THONY PTRAIN.');
+            return;
+          }
+
+          const replace = confirm(
+            `Se encontraron ${importedAccounts.length} cuenta(s).\n\nAceptar = Reemplazar todo\nCancelar = Fusionar con las actuales`
+          );
+
+          if (replace) {
+            accounts = importedAccounts;
+          } else {
+            const existingIds = new Set(accounts.map(a => a.id));
+            importedAccounts.forEach(acc => {
+              if (!existingIds.has(acc.id)) {
+                accounts.push(acc);
+              }
+            });
+          }
+
+          saveData();
+          showToast('Respaldo importado con éxito');
+        } catch (err) {
+          alert('Error al leer el archivo JSON.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function buildTextReport() {
+      const activeAccounts = accounts.filter(a => a.active !== false).length;
+      const totalHours = accounts.reduce((sum, a) => sum + (parseFloat(a.hours) || 0), 0);
+      const lines = [
+        '=== REPORTE THONY PTRAIN ===',
+        `Fecha: ${formatNow()}`,
+        `Cuentas activas: ${activeAccounts} / ${accounts.length}`,
+        `Horas totales: ${totalHours.toFixed(1)} h`,
+        '-----------------------------'
+      ];
+
+      if (accounts.length === 0) {
+        lines.push('Sin cuentas registradas.');
+      } else {
+        accounts.forEach(acc => {
+          const status = acc.active !== false ? 'Activa' : 'Pausada';
+          const last = Array.isArray(acc.history) && acc.history[0]
+            ? ` | Último: ${acc.history[0].label} (${acc.history[0].date})`
+            : '';
+          lines.push(`• ${acc.name} [${status}]: ${Number(acc.hours).toFixed(1)} h${last}`);
+        });
+      }
+
+      return lines.join('\n');
+    }
+
+    function copyTextReport() {
+      const text = buildTextReport();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('Reporte copiado al portapapeles'))
+          .catch(() => prompt('Copia tu reporte:', text));
+      } else {
+        prompt('Copia tu reporte:', text);
+      }
+    }
+
+    function downloadTextReport() {
+      const text = buildTextReport();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `reporte-thony-ptrain-${dateStr}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Reporte .TXT descargado');
+    }
+
+    /* ---------- RENDER ---------- */
+    function render() {
+      const listEl = document.getElementById('accountsList');
+      const totalAccounts = accounts.length;
+      const activeAccounts = accounts.filter(a => a.active !== false).length;
+      const totalHours = accounts.reduce((sum, a) => sum + (parseFloat(a.hours) || 0), 0);
+
+      document.getElementById('statActive').textContent = activeAccounts;
+      document.getElementById('statTotal').textContent = totalAccounts;
+      document.getElementById('statHours').textContent = `${totalHours.toFixed(1)} h`;
+
+      if (accounts.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">No hay cuentas registradas. ¡Agrega tu primera cuenta arriba!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = accounts.map(acc => {
+        const isActive = acc.active !== false;
+        const history = Array.isArray(acc.history) ? acc.history : [];
+        const lastEntry = history[0];
+        const isOpen = openHistories.has(acc.id);
+
+        const lastText = lastEntry
+          ? `Último registro: ${lastEntry.label} (${lastEntry.date})`
+          : 'Sin movimientos registrados';
+
+        const historyItemsHtml = history.length > 0
+          ? history.map(h => {
+              const cls = h.type === 'add' ? 'hist-pos' : (h.type === 'sub' ? 'hist-neg' : 'hist-init');
+              return `
+                <li class="history-item">
+                  <span class="${cls}">${h.label}</span>
+                  <span class="hist-date">${h.date}</span>
+                </li>
+              `;
+            }).join('')
+          : `<li class="history-item"><span class="hist-date">Aún no hay movimientos.</span></li>`;
+
+        return `
+          <div class="account-card ${isActive ? '' : 'inactive'}">
+            <div class="card-header">
+              <div class="account-name-wrap">
+                <span class="account-name">${acc.name}</span>
+                <span class="status-badge ${isActive ? 'status-active' : 'status-inactive'}">
+                  ${isActive ? 'Activa' : 'Pausada'}
+                </span>
+              </div>
+              <div class="account-hours">${Number(acc.hours).toFixed(1)} h</div>
+            </div>
+
+            <div class="last-action">${lastText}</div>
+
+            <div class="card-controls">
+              <button class="btn-add" onclick="adjustHours(${acc.id}, 1)">+1h</button>
+              <button class="btn-sub" onclick="adjustHours(${acc.id}, -1)">-1h</button>
+              <input type="number" id="input-${acc.id}" placeholder="Hrs" step="0.5" min="0" />
+              <button class="btn-add" onclick="updateHoursFromInput(${acc.id}, 1)">+</button>
+              <button class="btn-sub" onclick="updateHoursFromInput(${acc.id}, -1)">-</button>
+              <button class="btn-toggle" onclick="toggleStatus(${acc.id})">${isActive ? 'Pausar' : 'Activar'}</button>
+              <button class="btn-hist" onclick="toggleHistory(${acc.id})">📜 Historial (${history.length})</button>
+              <button class="btn-del" onclick="deleteAccount(${acc.id})">✖</button>
+            </div>
+
+            <div class="history-panel ${isOpen ? 'open' : ''}">
+              <div class="history-title">Historial de ${acc.name}</div>
+              <ul class="history-list">${historyItemsHtml}</ul>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>
