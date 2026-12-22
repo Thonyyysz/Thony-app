@@ -254,9 +254,17 @@
     .custom-hours-row {
       display: flex;
       flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+
+    .custom-hours-controls {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       align-items: center;
-      margin-top: 10px;
     }
 
     .custom-hours-input {
@@ -365,6 +373,8 @@
       border-top: 2px dashed var(--border-dim);
       font-size: 17px;
       color: var(--muted);
+      max-height: 150px;
+      overflow-y: auto;
     }
 
     .history-item {
@@ -422,7 +432,6 @@
       <div class="subtitle-badge">CONTROL DE CUENTAS</div>
     </header>
 
-    <!-- Panel de resumen -->
     <section class="stats-grid">
       <div class="stat-box active-box">
         <div class="stat-label">Cuentas Activas</div>
@@ -438,7 +447,6 @@
       </div>
     </section>
 
-    <!-- Panel de Respaldo y Reportes -->
     <section class="backup-panel">
       <h2>💾 Respaldo y Reportes</h2>
       <div class="backup-row">
@@ -455,7 +463,6 @@
       <div class="status-msg" id="statusMsg"></div>
     </section>
 
-    <!-- Nueva cuenta -->
     <section class="add-panel">
       <h2>+ Nueva Cuenta</h2>
       <div class="form-row">
@@ -466,12 +473,12 @@
       </div>
     </section>
 
-    <!-- Lista de cuentas -->
     <section class="accounts-list" id="accountsList"></section>
   </div>
 
   <script>
     const STORAGE_KEY = 'thony_ptrain_accounts_v2';
+    const STREAK_WINDOW_MS = 20000; // 20 segundos para acumular cambios del mismo signo
     let accounts = loadAccounts();
 
     function loadAccounts() {
@@ -495,6 +502,7 @@
         lastDelta: acc.lastDelta ?? null,
         lastStreakSign: acc.lastStreakSign ?? 0,
         lastStreakValue: Number(acc.lastStreakValue) || 0,
+        lastStreakAt: Number(acc.lastStreakAt) || 0,
         history: Array.isArray(acc.history) ? acc.history.slice(0, 12) : []
       };
     }
@@ -553,6 +561,7 @@
         lastDelta: hours !== 0 ? hours : null,
         lastStreakSign: sign,
         lastStreakValue: hours,
+        lastStreakAt: hours !== 0 ? Date.now() : 0,
         history: hours !== 0 ? [`${formatDateTime()} | ${formatDelta(hours)}`] : []
       });
 
@@ -589,17 +598,22 @@
         return;
       }
 
+      const now = Date.now();
       const sign = num > 0 ? 1 : -1;
       acc.hours = Number((acc.hours + num).toFixed(2));
-      const stamp = formatDateTime();
+      const stamp = formatDateTime(new Date(now));
 
-      if (acc.lastStreakSign === sign && acc.history.length > 0) {
+      const withinWindow = (now - (Number(acc.lastStreakAt) || 0)) <= STREAK_WINDOW_MS;
+
+      if (acc.lastStreakSign === sign && withinWindow && acc.history.length > 0) {
         acc.lastStreakValue = Number((acc.lastStreakValue + num).toFixed(2));
+        acc.lastStreakAt = now;
         acc.lastDelta = acc.lastStreakValue;
         acc.history[0] = `${stamp} | ${formatDelta(acc.lastStreakValue)}`;
       } else {
         acc.lastStreakSign = sign;
         acc.lastStreakValue = num;
+        acc.lastStreakAt = now;
         acc.lastDelta = num;
         acc.history.unshift(`${stamp} | ${formatDelta(num)}`);
         acc.history = acc.history.slice(0, 12);
@@ -630,6 +644,7 @@
       if (index === 0) {
         acc.lastStreakSign = 0;
         acc.lastStreakValue = 0;
+        acc.lastStreakAt = 0;
         const nextMatch = acc.history[0]?.match(/([+-]\d+(?:\.\d+)?)h$/);
         acc.lastDelta = nextMatch ? Number(nextMatch[1]) : null;
       }
@@ -647,6 +662,7 @@
       acc.history = [];
       acc.lastStreakSign = 0;
       acc.lastStreakValue = 0;
+      acc.lastStreakAt = 0;
       acc.lastDelta = null;
       saveAccounts();
       renderAccounts();
@@ -698,7 +714,8 @@
     function deleteAccount(id) {
       const acc = accounts.find(a => a.id === id);
       if (!acc) return;
-      if (!confirm(`¿Eliminar "${acc.name}"?`)) return;
+      const check = prompt(`Para eliminar "${acc.name}", escribe BORRAR:`);
+      if (check !== 'BORRAR') return;
       accounts = accounts.filter(a => a.id !== id);
       saveAccounts();
       renderAccounts();
@@ -706,15 +723,14 @@
     }
 
     function exportJSON() {
-      const data = accounts.map(({ avatar, ...rest }) => rest);
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(accounts, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'thony-ptrain-respaldo.json';
+      a.download = 'accounts.json';
       a.click();
       URL.revokeObjectURL(url);
-      setStatus('Respaldo JSON exportado (sin fotos).');
+      setStatus('Archivo accounts.json exportado (con fotos).');
     }
 
     function importJSON(event) {
@@ -785,6 +801,7 @@
     }
 
     function renderAccounts() {
+      const scrollY = window.scrollY;
       const activeCount = accounts.filter(a => !a.paused).length;
       const totalHours = accounts.reduce((sum, a) => sum + (Number(a.hours) || 0), 0);
 
@@ -795,6 +812,7 @@
       const container = document.getElementById('accountsList');
       if (!accounts.length) {
         container.innerHTML = '<div class="empty-msg">No hay cuentas registradas. Agrega una arriba o importa un JSON.</div>';
+        window.scrollTo(0, scrollY);
         return;
       }
 
@@ -830,13 +848,15 @@
               <button class="btn-pause" onclick="togglePause('${acc.id}')">${acc.paused ? '▶ Reanudar' : '⏸ Pausar'}</button>
               <button class="btn-small" onclick="editDesc('${acc.id}')">✎ Nota</button>
               ${acc.avatar ? `<button class="btn-small" onclick="removeAvatar('${acc.id}')">Quitar Foto</button>` : ''}
-              <button class="btn-del" onclick="deleteAccount('${acc.id}')">🗑 Eliminar</button>
             </div>
 
             <div class="custom-hours-row">
-              <input type="number" id="custom_${acc.id}" class="custom-hours-input" step="0.5" min="0" placeholder="Ej: 2.5" ${acc.paused ? 'disabled' : ''} />
-              <button class="btn-plus btn-small" ${acc.paused ? 'disabled' : ''} onclick="applyCustomHours('${acc.id}', 1)">+ Sumar</button>
-              <button class="btn-minus btn-small" ${acc.paused ? 'disabled' : ''} onclick="applyCustomHours('${acc.id}', -1)">- Restar</button>
+              <div class="custom-hours-controls">
+                <input type="number" id="custom_${acc.id}" class="custom-hours-input" step="0.5" min="0" placeholder="Ej: 2.5" ${acc.paused ? 'disabled' : ''} />
+                <button class="btn-plus btn-small" ${acc.paused ? 'disabled' : ''} onclick="applyCustomHours('${acc.id}', 1)">+ Sumar</button>
+                <button class="btn-minus btn-small" ${acc.paused ? 'disabled' : ''} onclick="applyCustomHours('${acc.id}', -1)">- Restar</button>
+              </div>
+              <button class="btn-del btn-small" onclick="deleteAccount('${acc.id}')">🗑 Eliminar</button>
             </div>
 
             ${acc.history.length ? `
@@ -853,6 +873,8 @@
           </article>
         `;
       }).join('');
+
+      window.scrollTo(0, scrollY);
     }
 
     renderAccounts();
