@@ -28,6 +28,10 @@
       image-rendering: pixelated;
     }
 
+    html {
+      overflow-anchor: none;
+    }
+
     body {
       margin: 0;
       padding: 14px;
@@ -39,6 +43,7 @@
       color: var(--text);
       font-family: 'VT323', monospace;
       font-size: 20px;
+      overflow-anchor: none;
     }
 
     .container {
@@ -283,6 +288,7 @@
     .accounts-list {
       display: grid;
       gap: 12px;
+      overflow-anchor: none;
     }
 
     .account-card {
@@ -290,6 +296,7 @@
       border: 3px solid var(--border-gold);
       padding: 14px;
       box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35);
+      overflow-anchor: none;
     }
 
     .account-card.paused {
@@ -373,8 +380,10 @@
       border-top: 2px dashed var(--border-dim);
       font-size: 17px;
       color: var(--muted);
+      min-height: 44px;
       max-height: 150px;
       overflow-y: auto;
+      overflow-anchor: none;
     }
 
     .history-item {
@@ -478,7 +487,7 @@
 
   <script>
     const STORAGE_KEY = 'thony_ptrain_accounts_v2';
-    const STREAK_WINDOW_MS = 20000; // 20 segundos para acumular cambios del mismo signo
+    const STREAK_WINDOW_MS = 20000;
     let accounts = loadAccounts();
 
     function loadAccounts() {
@@ -631,6 +640,7 @@
         setStatus('Escribe una cantidad de horas (ej: 2.5).');
         return;
       }
+      input.blur();
       adjustHours(id, sign * val);
       input.value = '';
     }
@@ -812,7 +822,7 @@
       const container = document.getElementById('accountsList');
       if (!accounts.length) {
         container.innerHTML = '<div class="empty-msg">No hay cuentas registradas. Agrega una arriba o importa un JSON.</div>';
-        window.scrollTo(0, scrollY);
+        window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' });
         return;
       }
 
@@ -859,22 +869,23 @@
               <button class="btn-del btn-small" onclick="deleteAccount('${acc.id}')">🗑 Eliminar</button>
             </div>
 
-            ${acc.history.length ? `
-              <div class="history-box">
-                <button class="history-clear" onclick="clearHistory('${acc.id}')">Limpiar historial</button>
-                ${acc.history.map((h, idx) => `
-                  <div class="history-item">
-                    <span>• ${escapeHtml(h)}</span>
-                    <button class="history-del" title="Eliminar este registro" onclick="deleteHistoryItem('${acc.id}', ${idx})">✕</button>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
+            <div class="history-box">
+              <button class="history-clear" ${acc.history.length ? '' : 'disabled'} onclick="clearHistory('${acc.id}')">Limpiar historial</button>
+              ${acc.history.length
+                ? acc.history.map((h, idx) => `
+                    <div class="history-item">
+                      <span>• ${escapeHtml(h)}</span>
+                      <button class="history-del" title="Eliminar este registro" onclick="deleteHistoryItem('${acc.id}', ${idx})">✕</button>
+                    </div>
+                  `).join('')
+                : '<div class="history-item"><span>Sin registros recientes</span></div>'
+              }
+            </div>
           </article>
         `;
       }).join('');
 
-      window.scrollTo(0, scrollY);
+      window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' });
     }
 
     renderAccounts();
